@@ -1,0 +1,20 @@
+{
+ "dataset_digest": "4f98497fe04be748d4a1e66ac5320ba00eb55a87c5d45f5cbdb4fb7575aa4a4a",
+ "native_index": "graph-3c10b57b3e8ace49",
+ "model": "Qwen/Qwen3-Embedding-0.6B",
+ "dimensions": 1024,
+ "query_instruction": "Given a question about project progress, retrieve relevant workplace records that answer the question.",
+ "encoding_sha256": "543cdfc6a85f26e19771a5ea86b9ce558d954b83b8944cc39d55b91b5a2f32da",
+ "fact_count": 926,
+ "mode": "F",
+ "corpus": "V5 app_focus",
+ "query_set": "BF01–BF20 revision 2",
+ "titled_facts": 926,
+ "distinct_titles": 41,
+ "backend": "zvec HNSW cosine",
+ "depth": 200,
+ "source_window": 50,
+ "rrf_k": 20,
+ "evidence_budget": 8192,
+ "format": "title + newline + original fact text"
+}

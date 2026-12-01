@@ -131,6 +131,7 @@ def _grounded_context(context: dict, included: set[str]) -> dict:
 def _prompt(
     question: str, project: str, cutoff: str, evidence: list[dict], graph: dict | None,
     *, compact: bool = False, evidence_index: list[dict] | None = None,
+    shared_columns: bool = False,
 ) -> list[dict]:
     # Keep full provenance in the run/API; factor repeated prompt metadata by source.
     sources = {}
@@ -157,6 +158,21 @@ def _prompt(
     if compact:
         payload["sources"] = {value: {"source_id": key[0], "source_type": key[1], "title": key[2]}
                               for key, value in sources.items()}
+    if shared_columns:
+        items = payload.pop("source_excerpts")
+        counts = {}
+        for row in items:
+            for key in row:
+                counts[key] = counts.get(key, 0) + 1
+        columns = sorted(counts, key=counts.get, reverse=True)
+        values = []
+        for row in items:
+            cells = [row.get(key) for key in columns]
+            while cells and cells[-1] is None:
+                cells.pop()
+            values.append(cells)
+        payload["source_excerpt_columns"] = columns
+        payload["source_excerpts"] = values
     if graph and any(graph.values()):
         payload["extracted_context"] = {field: [
             {k: v for k, v in item.items() if k != "support"} for item in items

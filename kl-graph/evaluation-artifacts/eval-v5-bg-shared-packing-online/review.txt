@@ -1,0 +1,41 @@
+# Frozen rubric order. p=progress, c=changes, o=open_issues, t=coordination, u=uncertainties. A dash marks an omission.
+FG04 p0 p0 p0 p0 p2 p2 o0
+FG15 p0 p0 p0 p1 p1 p2 p2
+BF01 p0 p0 p0 p0 p0 p0+c0 o0
+BF02 t0 t0 - t1 t0 t0 t3 t3
+BF03 p0 p0 o1 p0 c1 c1
+BF04 p0 p0 p0+c0+o0 p0 p0 -
+BF05 c0 c0 o0 o0 o2 o2 t0 t0 t0 u0
+BF06 p0 o0 o0 p2 p2
+BF07 p0 p0 o0 o0 c0 u0
+BF08 p1+t0 o0 o0 t1 t1 t2 p1
+BF09 p1 p1 p1 p1 p1 c0 o0 o1
+BF10 o0 o0 o1 o3 o2 - o1 o3
+BF11 p0 p0 - o0 o0 c0 c0 p0
+BF13 p0 o0 c0 - - t0 t0 -
+BF12 p0 p0 p0 o0 o1 o1 p1 c0
+BF14 p0 p1 u0 - - - p0+t0 p0+c0 p0 p0
+BF15 p0 p0 c0 p2 - - - - p0 p0 p0 o0 p1
+BF16 p0 p0 p1 p1 o1 o0 o0 o0 o0 o0 o0 - o1 o1+u0
+BF17 p0 o0 o0 p0 p0 t0 o0 t1 t1 t0+t1 o0 o1
+BF18 p0 - o0 o1 o1 o1 p0 o0+t1 p0+t1 -
+BF19 p0 o1 c0 u0 o2 - - u0
+BF20 o0 o2 o1 o0+o1 o1 p0+p1+u0 o1 p1 p1+o0 t1
+FG01 o0 - o0 o1 o1 o1 p0 o0+t0 o0+t0 -
+FG02 p0 o0 p1 p1 p1 t0 t0 o1+t0
+FG03 o0 o0 o0 o0 c0 c0
+FG05 p0 p0 p0 o0 o0 o0 c0 o1 o1
+FG06 p0 p0 c0 p1 p1 c1 c1 o0 o1 o1+o2
+FG07 p0 p0 - o0 o0 c0 c0 p1
+FG09 p0 p0 p0 p0 p0 t0
+FG08 p0 p0 p0 u0 u0 t0 p1 p1
+FG10 c0 p0 p1
+FG11 c0 o1 p0 o0 o0 o2 o2
+FG12 t0 t0 p0 p0 p1 p1 p1
+FG13 p0 p0 p0 p0 p1 t0 t0
+FG14 t0 t0 t0 t1 t1 c0 p0
+FG16 p0 o0 o0 p0 p0 t0 t0 t1
+FG17 p0 p0 p1 p1 o0 t0 t0
+FG18 - p1 p2 c0 c0 o0 o0
+FG19 p0 p0 p0 p0 p0
+FG20 t0 t1 t2 t2

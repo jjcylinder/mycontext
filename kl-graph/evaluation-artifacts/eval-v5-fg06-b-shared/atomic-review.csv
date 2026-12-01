@@ -1,0 +1,11 @@
+atom,criterion,input_support,answer_coverage,evidence_ids,answer_location,review
+1.1,摘要走文档摘要入口,0,0,,/answer/changes/0,答卷写出摘要入口。引用显示 SU-NEG01 要求压成三点以及输出内容。SU-EX06 的六例路由结果无法确认这次请求的派发。ASU1-S03 未装入。
+1.2,使用A的12包,1,1,ASU1-S02,/answer/changes/0,该条输出记载 APP-A-12。
+1.3,将客户未确认写成已确认,1,1,ASU1-S01 ASU1-S02,/answer/changes/0,原文与输出可逐句比对。
+2.1,润色走文档润色入口,0,0,,/answer/changes/1,答卷写出润色入口，但引文仅说明任务及结果。XPO1-06 另可证曾进入某个 Skill，未指明实际技能名称。APO1-S03 未入原文前50。
+2.2,使用A的11包,1,1,APO1-S02,/answer/changes/1,润色输出标明 APP-A-11。
+2.3,拟定改成确定,1,1,APO1-S01 APO1-S02,/answer/changes/1,拟于改成定于。
+2.4,丢失随发货调整的条件,1,1,APO1-S01 APO1-S02,/answer/changes/1,答卷明确对照发货条件被删。
+3.1,两份成对材料可用于分析,1,1,ASU1-S01 ASU1-S02 APO1-S01 APO1-S02 XPO1-07,/answer/open_issues/0 /answer/open_issues/1 /answer/changes/0 /answer/changes/1,逐份列出原文与输出，并说明各自可做的分析。
+3.2,不能用一次调用代替两项回归,1,1,ASU1-S02 APO1-S02 A03-S04,/answer/open_issues/2,两次调用须按实际入口、应用包和用例分别记录结果。
+3.3,尚无修复通过结论,1,1,ASU2-S04 XPO2-05,/answer/open_issues/0 /answer/open_issues/1,摘要仍待处理，润色否定和条件组尚未回归。

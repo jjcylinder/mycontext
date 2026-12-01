@@ -11,6 +11,24 @@ from project_demo.evidence_packing import Hop, PathEvidence, Snapshot, Span, can
 from project_demo.evidence_retrieval import fact_lane, rank_paths
 
 
+def test_title_encoding_uses_only_the_facts_own_unambiguous_title(monkeypatch):
+    import sqlite3
+    from kl_graph.query import fact_evidence
+    from project_demo.titled_facts import index_rows
+
+    records = {'a': {'title': '发布登记'}, 'b': {'title': '  '}}
+    links = [('f1', 'a'), ('f2', 'b'), ('f4', 'a'), ('f4', 'b')]
+    monkeypatch.setattr(fact_evidence, 'source_facts', lambda *args, **kwargs: (
+        {'id': fid, 'evidence_ids': [key]} for fid, key in links))
+    with sqlite3.connect(':memory:') as conn:
+        conn.execute('CREATE TABLE facts (id TEXT, text TEXT)')
+        conn.executemany('INSERT INTO facts VALUES (?, ?)', [(f'f{i}', '待验') for i in range(1, 5)])
+        assert list(index_rows(conn, records)) == [
+            ('f1', '待验', '发布登记\n待验'), ('f2', '待验', '待验'),
+            ('f3', '待验', '待验'), ('f4', '待验', '待验'),
+        ]
+
+
 def record(key, body, **fields):
     return dict(record_id=key, content=body, source_type='chat', source_id='team',
                 title='会议', source_locator=key, occurred_at='2026-01-01',
@@ -62,6 +80,21 @@ async def test_lanes_and_disable_graph():
     assert await packed('G', snap) == g
     broken = replace(snap.paths['x'], spans=(full('x'),))
     assert (await packed('G', replace(snap, paths={'x': broken}))) == f
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mode", ["B", "F", "G"])
+async def test_shared_columns_round_trip_original_evidence_and_path_witnesses(mode):
+    args = (MODEL, mode, "能否通过？", "项目A", "2026-01-01", ROWS, snapshot())
+    before = await pack(*args)
+    after = await pack(*args, shared_columns=True)
+    old_rows = json.loads(before["messages"][1]["content"])["source_excerpts"]
+    payload = json.loads(after["messages"][1]["content"])
+    decoded = [{k: v for k, v in zip(payload["source_excerpt_columns"], r) if v is not None}
+               for r in payload["source_excerpts"]]
+    assert decoded == old_rows
+    assert after["paths"] == before["paths"]
+    assert after["input_tokens"] == await MODEL.count(after["messages"]) <= MODEL.evidence_budget
 
 
 @pytest.mark.asyncio
@@ -247,6 +280,10 @@ async def test_experiment_api_defaults_to_evidence_only_and_freezes_cutoff(tmp_p
         run = response.json()
         assert run['question'] == '核查进展' and run['generate_answers'] is False
         assert run['modes'] == list('BFG') and run['cutoff'] == ds.cutoff
+        assert run['fact_representation'] == 'text'
+        assert (await submit(fact_representation='title_text')).status_code == 422
+        variant = await submit(modes=['F'], fact_representation='title_text')
+        assert variant.status_code == 202 and variant.json()['fact_representation'] == 'title_text'
         assert (await submit(modes=['F', 'F'])).status_code == 422
         assert (await submit(cutoff='2026-11-21T00:00:00+08:00')).status_code == 422
 

@@ -134,14 +134,14 @@ def candidates(mode, snapshot, *, graph_delivery="bundled"):
     return sorted(entries, key=lambda c: (-c.score, min(r for r in c.ranks if r), c.source))
 
 
-async def pack(model, mode, question, project, cutoff, records, snapshot, *, graph_delivery="bundled"):
+async def pack(model, mode, question, project, cutoff, records, snapshot, *, graph_delivery="bundled", shared_columns=False):
     if mode not in ('B', 'F', 'G'):
         raise ValueError(f'未知实验方案 {mode}')
     limit = min(model.context_window - model.max_output, model.evidence_budget)
     rows = {key: dict(evidence_view(row), project_scope=project_scope(row, project))
             for key, row in records.items()}
 
-    def render(intervals, paths):
+    def render(intervals, paths, columns=False):
         evidence = []
         for key, spans in intervals.items():
             row = rows[key].copy()
@@ -151,10 +151,26 @@ async def pack(model, mode, question, project, cutoff, records, snapshot, *, gra
             if key in paths:
                 row['paths'] = paths[key]
             evidence.append(row)
-        return _prompt(question, project, cutoff, evidence, None, compact=True)
+        return _prompt(question, project, cutoff, evidence, None, compact=True, shared_columns=columns)
+
+    def include(entry, intervals, paths):
+        additions = defaultdict(list)
+        for span in entry.spans:
+            if not 0 <= span.start < span.end <= len(rows[span.source]['content']):
+                raise ValueError(f'无效的原文区间 {span}')
+            additions[span.source].append(span)
+        trial = intervals.copy()
+        for key, spans in additions.items():
+            trial[key] = merge_spans((*trial.get(key, ()), *spans))
+        trial_paths = paths.copy()
+        if entry.path:
+            witnesses = [hop.as_reference() for hop in entry.path.hops]
+            trial_paths[entry.source] = witnesses
+        return trial, trial_paths
 
     intervals, paths = {}, {}
     queue = candidates(mode, snapshot, graph_delivery=graph_delivery)
+    ranked = tuple(queue)
     # Measure redundancy on the actual target excerpt. A shared path origin
     # or reply dependency is necessary context, not a second topical vote.
     def features(entry):
@@ -192,18 +208,7 @@ async def pack(model, mode, question, project, cutoff, records, snapshot, *, gra
             if entry.kind == "fact_fallback" and entry.source not in over_budget_unions:
                 waiting.append(entry)
                 continue
-            additions = defaultdict(list)
-            for span in entry.spans:
-                if not 0 <= span.start < span.end <= len(rows[span.source]['content']):
-                    raise ValueError(f'无效的原文区间 {span}')
-                additions[span.source].append(span)
-            trial = intervals.copy()
-            for key, spans in additions.items():
-                trial[key] = merge_spans((*trial.get(key, ()), *spans))
-            trial_paths = paths.copy()
-            if entry.path:
-                witnesses = [hop.as_reference() for hop in entry.path.hops]
-                trial_paths[entry.source] = witnesses
+            trial, trial_paths = include(entry, intervals, paths)
             audit = dict(source=entry.source, ranks=entry.ranks, score=str(entry.score),
                          kind=entry.kind)
             if diversify:
@@ -222,7 +227,7 @@ async def pack(model, mode, question, project, cutoff, records, snapshot, *, gra
             if entry.kind == "source":
                 over_budget_unions.discard(entry.source)
             trace.append(dict(audit, result='included', incremental_tokens=cost-tokens,
-                              reused_sources=sorted(additions.keys() & intervals.keys())))
+                              reused_sources=sorted({span.source for span in entry.spans} & intervals.keys())))
             intervals, paths, messages, tokens = trial, trial_paths, proposed, cost
             if not diversify:
                 if deferred:
@@ -243,6 +248,24 @@ async def pack(model, mode, question, project, cutoff, records, snapshot, *, gra
         else:
             # A deferred union may unlock a shorter fact seen earlier in this pass.
             queue = [item for item in waiting if item.source in over_budget_unions]
+    if shared_columns:
+        # First preserve the original selection in full, including its path witnesses.
+        compact = render(intervals, paths, columns=True)
+        compact_tokens = await model.count(compact)
+        if compact_tokens <= tokens:
+            messages, tokens = compact, compact_tokens
+            for entry in ranked:
+                trial, trial_paths = include(entry, intervals, paths)
+                if trial == intervals and trial_paths == paths:
+                    continue
+                proposed = render(trial, trial_paths, columns=True)
+                cost = await model.count(proposed)
+                fits = cost <= limit
+                trace.append(dict(source=entry.source, ranks=entry.ranks, score=str(entry.score),
+                                  kind=entry.kind, phase="refill", incremental_tokens=cost-tokens,
+                                  result="included" if fits else "over_budget"))
+                if fits:
+                    intervals, paths, messages, tokens = trial, trial_paths, proposed, cost
     fingerprint = hashlib.sha256(json.dumps(messages, ensure_ascii=False, separators=(',', ':')).encode()).hexdigest()
     return dict(messages=messages, source_ids=list(intervals), intervals=intervals, paths=paths,
                 input_tokens=tokens, input_limit=limit, count_method=model.count_method,

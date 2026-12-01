@@ -236,10 +236,14 @@ async def rank_paths(question, paths, records):
     return best, [p.hops for p in texts if texts[p] not in scores]
 
 
-async def retrieve(base, data_dir, dataset, question, project, modes=("B", "F", "G"), cutoff=None, *, policy="rank"):
+async def retrieve(base, data_dir, dataset, question, project, modes=("B", "F", "G"), cutoff=None, *, policy="rank", fact_representation="text"):
     records = visible_records(dataset, project, cutoff or dataset.cutoff)
     if policy not in ("rank", "facet_novelty"):
         raise ValueError(f"未知装入规则 {policy}")
+    if fact_representation not in ("text", "title_text"):
+        raise ValueError("未知事实向量表示")
+    if fact_representation == "title_text" and tuple(modes) != ("F",):
+        raise ValueError("标题事实向量实验仅适用于单独验证 F")
     facets = plan_facets(question, records) if policy == "facet_novelty" else {}
     queries = [question, *facets.values()]
     keywords, vectors, raw_lanes = [], [], []
@@ -267,7 +271,12 @@ async def retrieve(base, data_dir, dataset, question, project, modes=("B", "F", 
     use_graph = "G" in modes
     async with httpx.AsyncClient(base_url=base, timeout=120, trust_env=False) as client:
         async def lane(collection, depth, field):
-            rankings = [await search(client, collection, q, depth, field) for q in queries]
+            if collection == 'facts' and fact_representation == 'title_text':
+                from .titled_facts import search_titled_facts
+                rankings = [await search_titled_facts(data_dir, dataset.digest, q, depth) for q in queries]
+                audit['fact_representation'] = fact_representation
+            else:
+                rankings = [await search(client, collection, q, depth, field) for q in queries]
             return combine_queries(rankings[0], rankings[1:], depth)
 
         fact_hits = await lane('facts', FACT_DEPTH, 'fact_id')

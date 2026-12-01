@@ -59,6 +59,7 @@ class ExperimentRequest(BaseModel):
     question: str = Field(min_length=1, max_length=3000)
     cutoff: AwareDatetime | None = None
     evidence_policy: Literal["rank", "facet_novelty"] = "rank"
+    fact_representation: Literal["text", "title_text"] = "text"
     graph_delivery: Literal["bundled", "separate"] = "bundled"
     generate_answers: bool = False
     modes: list[Literal["B", "F", "G"]] = Field(default_factory=lambda: ["B", "F", "G"], min_length=1, max_length=3)
@@ -289,13 +290,15 @@ class Demo:
         self.update(run, stage="retrieving")
         modes = run["modes"]
         records, snapshot, audit = await retrieve(await graph.start(), graph.data_dir, dataset, question, project,
-                                                  modes, cutoff, policy=run.get("evidence_policy", "rank"))
+                                                  modes, cutoff, policy=run.get("evidence_policy", "rank"),
+                                                  fact_representation=run.get("fact_representation", "text"))
         self.update(run, stage="packing", retrieval=audit, snapshot=asdict(snapshot), rank_constant=RANK_CONSTANT, window=WINDOW,
                     index=graph.data_dir.name, dataset_digest=dataset.digest, answer_model=self.model.model)
         groups = {}
         for mode in modes:
             groups[mode] = await pack(self.model, mode, question, project, cutoff, records, snapshot,
-                                      graph_delivery=run.get("graph_delivery", "bundled"))
+                                      graph_delivery=run.get("graph_delivery", "bundled"),
+                                      shared_columns=run.get("evidence_policy", "rank") == "rank")
         self.update(run, groups=groups)
         review = []
         if run["generate_answers"]:
@@ -400,13 +403,15 @@ def create_app(
             raise HTTPException(422, "问题和目标项目均不能为空")
         if request.cutoff and request.cutoff > datetime.fromisoformat(dataset.cutoff):
             raise HTTPException(422, "核查时点晚于数据集截止时间")
+        if request.fact_representation == "title_text" and request.modes != ["F"]:
+            raise HTTPException(422, "标题事实向量实验仅适用于单独验证 F")
         if len(set(request.modes)) != len(request.modes):
             raise HTTPException(422, "实验方案重复")
         return _public(demo.launch(
             demo.experiment, kind="bfg", profile=dataset.profile, dataset_id=dataset.id,
             project_id=project, question=question, cutoff=request.cutoff.isoformat() if request.cutoff else dataset.cutoff,
             generate_answers=request.generate_answers, modes=request.modes, evidence_policy=request.evidence_policy,
-            graph_delivery=request.graph_delivery,
+            graph_delivery=request.graph_delivery, fact_representation=request.fact_representation,
         ))
 
     @app.get("/demo/evidence/{record_id}")

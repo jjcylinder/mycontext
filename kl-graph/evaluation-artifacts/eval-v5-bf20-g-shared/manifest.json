@@ -1,0 +1,39 @@
+{
+  "dataset_digest": "4f98497fe04be748d4a1e66ac5320ba00eb55a87c5d45f5cbdb4fb7575aa4a4a",
+  "model": "chatgpt-codex-default",
+  "reasoning": "low",
+  "requested_max_tokens": 1800,
+  "budget": 8192,
+  "path_ranking": "light",
+  "graph_delivery": "bundled",
+  "policy": "rank",
+  "fact_representation": "text",
+  "new_calls": 17,
+  "reused": {
+    "BF11": "FG07",
+    "BF13": "FG02",
+    "BF18": "FG01"
+  },
+  "input_hashes": {
+    "BF01": "d5c8e14b9caeb7e15ad0c2ecf1876b088838c4b32b6add7b159df44b7b13fbc5",
+    "BF02": "45c64cf49bc15e26dfcf2000b8837a8dbaa42a2bbd5c8228db729f398fc08b4e",
+    "BF03": "82aa31990c92405fb8f0de53a0e6376138b9660205e3a354fc5b12fde703300d",
+    "BF04": "34ea2608d0b18c34e0ecb44ae8453a3631d297126e62ba608e78e88d725ba4ad",
+    "BF05": "53cd6b0b7549adc24242d89992541b8acc9b67ed2646bb25b51ef9474914659c",
+    "BF06": "80fc4c8028bf92fa9dbc388a894492876aa99175634a42786fab6fce72e64286",
+    "BF07": "dca51ac7ef6c1fe6e5768d8bfbaff6ee4c32630f1daa5ea12163329d694f642a",
+    "BF08": "6f4623abab8caceed65885512c5e3ad3bdb3d81946026a919fb13a699639f1b5",
+    "BF09": "6b4885019395aa7744bdd67b488d7f75e0fa0631cc3f10337eb31d96a167585e",
+    "BF10": "c7ed333c4499264a8535ba0ca7766d7de882bb51d56e5fcdbed443e7059eec25",
+    "BF11": "d816f5d24f52af6c1744a3d9b74fff416f98b360402b3d7bf2b398182b569200",
+    "BF12": "32ba5ad34f627ca8f19c440226e48c177295f5cfd06ebeec2d2f95e42e01c397",
+    "BF13": "7fd01f8f7d9be4635f389603e9d531c20123e7e3fc29d9b5759d53fdd1644f00",
+    "BF14": "da0bdc4b653792dd1ad5afc9cc45fa7bf14c85667b48473c294a82bbe9eaf3b4",
+    "BF15": "b9d137d4ce46c279c98340d2c9cd2cef5c85d5cc314ecd42c282dd7074985a32",
+    "BF16": "7b9ed632847a2f69ce8a1210eca0f121e42c970d4dfe01e0c69d23e620366017",
+    "BF17": "b8f93470a9b74f0ecf850fb59011c2f87a2728bc4810d52bcec52d21ac456429",
+    "BF18": "8abbf11c13704990ce992879ad365870e3ecf276180456f7b6ef2cc0dc960e75",
+    "BF19": "d4f26739e2e9457e36166af2abe455ad8d3c5d3a5f716b8362af8702b930707c",
+    "BF20": "16bb85267f96177434f33ef52034ff8b7d91d743680c66e237bacf543e41b6d8"
+  }
+}
