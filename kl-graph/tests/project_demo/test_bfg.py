@@ -244,6 +244,13 @@ async def test_retrieval_uses_only_enabled_channels_and_verifies_graph_witnesses
     searched = []
 
     def handler(request):
+        if request.url.path == '/search/structural':
+            searched.append('structural')
+            return httpx.Response(200, json={'items': [
+                {'type': 'fact', 'id': 'flinked', 'score': .9},
+                {'type': 'chunk', 'id': 'mixed', 'score': .8},
+                {'type': 'chunk', 'id': 'partial', 'score': .7},
+            ], 'matched_entities': [], 'used_rewrite': True})
         collection = json.loads(request.content)['collection']
         searched.append(collection)
         field, key = ('fact_id', 'findependent') if collection == 'facts' else ('entity_id', 'e')
@@ -264,6 +271,45 @@ async def test_retrieval_uses_only_enabled_channels_and_verifies_graph_witnesses
         else:
             assert not snap.paths
 
+    with sqlite3.connect(tmp_path / 'knowledge.db') as db:
+        db.executescript("""
+            ALTER TABLE chunk_units ADD COLUMN start_offset INTEGER;
+            ALTER TABLE chunk_units ADD COLUMN end_offset INTEGER;
+            CREATE TABLE chunks (id TEXT PRIMARY KEY, content TEXT);
+            INSERT INTO chunks VALUES ('partial','组件'), ('mixed','服务需补签。私聊');
+            INSERT INTO chunk_units VALUES ('partial','similar',0,0,2),
+                ('mixed','independent',0,NULL,NULL), ('mixed','hidden',1,NULL,NULL);
+        """)
+    searched.clear()
+    _, native, audit = await retrieval.retrieve('http://local', tmp_path, dataset, 'ZZZ', '项目A',
+                                                ['F', 'G'], graph_delivery='native')
+    assert searched == ['facts', 'structural']
+    assert audit['H'] == ['linked', 'similar'] and not native.paths
+    assert native.native['similar'] == (Span('similar', 0, 2),)
+    assert 'independent' not in native.native  # mixed-scope chunk
+    assert list(native.originals) == ['seed'] and list(native.facts) == ['independent']
+
+    async def render(mode, snap, delivery):
+        return await pack(MODEL, mode, 'ZZZ', '项目A', dataset.cutoff, records, snap,
+                          graph_delivery=delivery, shared_columns=True)
+    assert await render('F', native, 'native') == await render('F', snap, 'bundled')
+    group = await render('G', native, 'native')
+    assert not group['paths'] and group['input_tokens'] <= group['input_limit']
+    assert group['intervals']['similar'] == (Span('similar', 0, 2),)
+
+
+@pytest.mark.asyncio
+async def test_native_union_preserves_f_fallback_with_a_tight_budget():
+    rows = {'a': record('a', '配置已登记。' + '其他事项。' * 200)}
+    quote = (Span('a', 0, 6),)
+    snap = Snapshot({}, {'a': quote}, {}, native={'a': (Span('a', 0, len(rows['a']['content'])),)})
+    args = ('核查配置', '项目A', '2026-01-01', rows, snap)
+    f = await pack(MODEL, 'F', *args, shared_columns=True)
+    model = replace(MODEL, evidence_budget=f['input_tokens'])
+    g = await pack(model, 'G', *args, graph_delivery='native', shared_columns=True)
+    assert g['messages'] == f['messages'] and not g['paths']
+    assert any(d['result'] == 'over_budget' and d['ranks'][2] for d in g['decisions'])
+
 
 @pytest.mark.asyncio
 async def test_experiment_api_defaults_to_evidence_only_and_freezes_cutoff(tmp_path, monkeypatch):
@@ -281,6 +327,8 @@ async def test_experiment_api_defaults_to_evidence_only_and_freezes_cutoff(tmp_p
         assert run['question'] == '核查进展' and run['generate_answers'] is False
         assert run['modes'] == list('BFG') and run['cutoff'] == ds.cutoff
         assert run['fact_representation'] == 'text'
+        native = await submit(modes=['F', 'G'], graph_delivery='native')
+        assert native.status_code == 202 and native.json()['graph_delivery'] == 'native'
         assert (await submit(fact_representation='title_text')).status_code == 422
         variant = await submit(modes=['F'], fact_representation='title_text')
         assert variant.status_code == 202 and variant.json()['fact_representation'] == 'title_text'
@@ -416,3 +464,14 @@ async def test_marginal_packing_prefers_a_new_object_over_duplicate_excerpt():
     normal = await pack(MODEL, 'B', '甲方、乙方分别进展如何？', '项目A', '2026-01-01', rows,
                         replace(snap, policy='rank'))
     assert normal['source_ids'] == ['a', 'b', 'c']
+
+
+def test_native_fact_hits_compete_independently_of_their_source():
+    snap = Snapshot({'a': (full('a'),)}, {}, {}, ranked_facts=[
+        ('f1', 1, 'a', (Span('a', 0, 2),)), ('f2', 8, 'a', (Span('a', 2, 5),))
+    ])
+    entries = candidates('F', snap)
+    assert [(entry.fact_id, entry.ranks) for entry in entries] == [
+        (None, (1, None, None)), ('f1', (None, 1, None)), ('f2', (None, 8, None))
+    ]
+    assert entries[1].spans == (Span('a', 0, 2),)

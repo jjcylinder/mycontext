@@ -1075,6 +1075,10 @@ class RestoreResponse(BaseModel):
     skipped: list[str]
 
 
+class TextSearchRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=3000)
+
+
 class AskQueryIntent(BaseModel):
     """Caller-produced retrieval intent that bypasses the rewrite LLM."""
 
@@ -2068,6 +2072,26 @@ async def _do_restore(src: Path, dest_paths: list[Path]) -> RestoreResponse:
         restored_items=restored_items,
         skipped=list(_BACKUP_SKIPPED),
     )
+
+
+@app.post("/search/facts")
+async def search_facts(req: TextSearchRequest):
+    """Return native fact IDs in order, without structural or chunk channels."""
+    if not state.ready or state.engine is None:
+        raise HTTPException(503, "Query engine not available")
+    async with _query_sema():
+        result = await state.engine.afact_search(req.query)
+        return {"items": result.items, "fts_enabled": state.engine.fts_enabled,
+                "dense_count": len(result.fact_hits), "dedup": result.dedup_stats}
+
+
+@app.post("/search/structural")
+async def search_structural(req: TextSearchRequest):
+    """Entity-matched chunks and facts before dense or sparse channels are added."""
+    if not state.ready or state.engine is None:
+        raise HTTPException(503, "Query engine not available")
+    async with _query_sema():
+        return await state.engine.astructural_search(req.query)
 
 
 @app.post("/search")

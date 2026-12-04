@@ -345,3 +345,36 @@ def test_concurrent_aqueries_do_not_crosstalk(monkeypatch) -> None:
             assert names == ["悟空"], f"A #{i} cross-talk: {names}"
         else:  # B -> only 八戒
             assert names == ["八戒"], f"B #{i} cross-talk: {names}"
+
+
+def test_structural_search_only_ranks_entity_neighbors(monkeypatch):
+    from types import SimpleNamespace
+
+    engine = _make_engine()
+    _patch_rewrite(monkeypatch, QueryRewrite(entities_from_query=["悟空"]))
+    monkeypatch.setattr(engine.store, "get_messages_for_entity",
+                        lambda eid, limit: [SimpleNamespace(id="linked-chunk")] if eid == "e1" else [])
+    response = asyncio.run(engine.astructural_search("悟空"))
+    assert response["used_rewrite"] and response["matched_entities"]
+    assert [(hit["type"], hit["id"]) for hit in response["items"]] == [
+        ("chunk", "linked-chunk"), ("fact", "f1"), ("fact", "f2"),
+    ]
+    assert "c1" not in {hit["id"] for hit in response["items"]}  # dense-only hit
+
+
+def test_native_fact_only_fuses_lexical_without_entity_lookup(monkeypatch):
+    from kl_graph.query import fts
+
+    engine = _make_engine()
+    engine.fts_enabled = True
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("fact-only search used other channels")
+
+    monkeypatch.setattr(engine, "_amatch_entities", forbidden)
+    monkeypatch.setattr(engine, "_structural_rankings", forbidden)
+    monkeypatch.setattr(fts, "search_messages", forbidden)
+    monkeypatch.setattr(fts, "search_facts", lambda *a, **kw: [("f2", 1.)])
+    result = asyncio.run(engine.afact_search("谁负责部署平台"))
+    assert [item["id"] for item in result.items] == ["f2", "f1"]
+    assert not result.matched_entities and not result.chunk_hits

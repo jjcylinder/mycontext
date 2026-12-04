@@ -141,6 +141,15 @@ def _claim_fragments(text):
     return {part[i:i + 4] for part in chinese for i in range(len(part) - 3)}
 
 
+def _parent_names_reply_topic(question, claim, reply):
+    """Recognize an explicit topic question when only the claim names its topic."""
+    match = re.fullmatch(r"([^。！？?!，,；;\n]+?)(?:呢\s*[？?]?|[？?])", question.strip())
+    if not match:
+        return False
+    topic = match[1].strip().casefold()
+    return bool(topic) and topic in claim.casefold() and topic not in reply.casefold()
+
+
 def _valid_reply_parent(row, parent):
     if not parent or not row.get("conversation_id") or parent.get("conversation_id") != row["conversation_id"]:
         return False
@@ -177,14 +186,15 @@ def fact_support(text, primary, get_record, source_quote=None):
         # A stored fact may name an object supplied only by its reply parent,
         # even when the child contains no recognizable reference wording.
         unmatched = {part for part in _claim_fragments(text) if part not in body}
-        while missing or needs_parent or unmatched:
+        while missing or needs_parent or unmatched or (len(seen) == 1 and row.get("reply_to")):
             parent_id = row.get("reply_to")
             parent = get_record(parent_id) if parent_id and parent_id not in seen else None
             if not _valid_reply_parent(row, parent):
                 if missing or needs_parent:
                     status = "incomplete_context"
                 break
-            if not missing and not needs_parent and not any(part in parent["content"] for part in unmatched):
+            named_topic = len(seen) == 1 and _parent_names_reply_topic(parent["content"], text, body)
+            if not (missing or needs_parent or named_topic or any(part in parent["content"] for part in unmatched)):
                 break
             seen.add(parent_id)
             body = parent["content"]

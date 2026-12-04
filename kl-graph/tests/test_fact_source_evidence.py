@@ -48,6 +48,24 @@ def test_reply_support_keeps_source_authorship_and_stops_at_unavailable_parent()
     assert [q["unit_id"] for q in support["quotes"]] == ["commit", "columns"]
 
 
+def test_short_topic_question_supplies_the_subject_of_a_reply():
+    common = {"source_type": "chat", "conversation_id": "group", "thread_id": "discussion"}
+    records = {"root": dict(common, content="还有别的事吗？"),
+               "question": dict(common, content="备份呢？", reply_to="root"),
+               "answer": dict(common, content="已经恢复。", reply_to="question")}
+
+    def quotes(claim):
+        return [q["unit_id"] for q in fact_support(claim, "answer", records.get)["quotes"]]
+
+    assert quotes("备份已经恢复。") == ["answer", "question"]
+    assert quotes("网络已经恢复。") == ["answer"]
+    records["answer"]["content"] = "备份已经恢复。"
+    assert quotes("备份已经恢复。") == ["answer"]
+    records["answer"]["content"] = "已经恢复。"
+    records["question"]["thread_id"] = "another discussion"
+    assert quotes("备份已经恢复。") == ["answer"]
+
+
 def test_unverified_extractor_direction_never_becomes_a_query_claim():
     records = {"s": {"content": "PATCH-R2已经给预演包。", "source_type": "chat", "speaker": "发布"}}
     rows = [{"id": "f", "type": "STATUS", "scope": "requested", "entity_ids": ["native:p"],

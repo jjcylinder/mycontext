@@ -59,8 +59,9 @@ class ExperimentRequest(BaseModel):
     question: str = Field(min_length=1, max_length=3000)
     cutoff: AwareDatetime | None = None
     evidence_policy: Literal["rank", "facet_novelty"] = "rank"
+    fact_retrieval: Literal["source", "native"] = "source"
     fact_representation: Literal["text", "title_text"] = "text"
-    graph_delivery: Literal["bundled", "separate"] = "bundled"
+    graph_delivery: Literal["bundled", "separate", "native"] = "bundled"
     generate_answers: bool = False
     modes: list[Literal["B", "F", "G"]] = Field(default_factory=lambda: ["B", "F", "G"], min_length=1, max_length=3)
 
@@ -291,6 +292,8 @@ class Demo:
         modes = run["modes"]
         records, snapshot, audit = await retrieve(await graph.start(), graph.data_dir, dataset, question, project,
                                                   modes, cutoff, policy=run.get("evidence_policy", "rank"),
+                                                  graph_delivery=run.get("graph_delivery", "bundled"),
+                                                  fact_retrieval=run.get("fact_retrieval", "source"),
                                                   fact_representation=run.get("fact_representation", "text"))
         self.update(run, stage="packing", retrieval=audit, snapshot=asdict(snapshot), rank_constant=RANK_CONSTANT, window=WINDOW,
                     index=graph.data_dir.name, dataset_digest=dataset.digest, answer_model=self.model.model)
@@ -405,6 +408,10 @@ def create_app(
             raise HTTPException(422, "核查时点晚于数据集截止时间")
         if request.fact_representation == "title_text" and request.modes != ["F"]:
             raise HTTPException(422, "标题事实向量实验仅适用于单独验证 F")
+        if request.fact_retrieval == "native" and (
+            request.modes != ["F"] or request.evidence_policy != "rank" or request.fact_representation != "text"
+        ):
+            raise HTTPException(422, "原生事实检索仅适用于单独运行的正文向量、固定排名 F")
         if len(set(request.modes)) != len(request.modes):
             raise HTTPException(422, "实验方案重复")
         return _public(demo.launch(
@@ -412,6 +419,7 @@ def create_app(
             project_id=project, question=question, cutoff=request.cutoff.isoformat() if request.cutoff else dataset.cutoff,
             generate_answers=request.generate_answers, modes=request.modes, evidence_policy=request.evidence_policy,
             graph_delivery=request.graph_delivery, fact_representation=request.fact_representation,
+            fact_retrieval=request.fact_retrieval,
         ))
 
     @app.get("/demo/evidence/{record_id}")

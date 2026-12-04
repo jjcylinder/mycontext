@@ -1,0 +1,66 @@
+{
+  "input_sha256": "8cb06fe2afe8733e1f0a03e9cc1cd8eabfc28b844f2c17f4debe051353e369e0",
+  "attempts": [
+    {
+      "raw": "{\n  \"progress\": [\n    {\n      \"text\": \"项目 A｜业务体验：APP-A-REPLAY 实际访问 service-a-stable，返回构建 M-A12。前方问的“1112”应核对这一行：模型协调直接回复“M-A12不变”，随后应用协调确认 APP-A-REPLAY 仍访问该稳定服务。\",\n      \"occurred_at\": \"2026-11-19T09:18:00+08:00\",\n      \"evidence_ids\": [\"D14-S01\", \"T12-05\", \"T12-06\", \"T12-07\"]\n    },\n    {\n      \"text\": \"项目 A｜候选模型评测：EVAL-62 实际访问 service-a-candidate，返回构建 M-A19。截至 11 月 20 日仍在评测，尚无替换正式稳定模型的决定，也不能据此认定业务回归通过。\",\n      \"occurred_at\": \"2026-11-20T16:23:00+08:00\",\n      \"evidence_ids\": [\"D14-S02\", \"A00-S03\", \"A03-S04\", \"XSH1-04\"]\n    },\n    {\n      \"text\": \"项目 B｜业务回放：APP-B-REPLAY 对应项目 B 的发布服务 service-b-release，调用记录返回构建 M-B19，流水和回归截图均归档在 APP-B-REPLAY 下。EVAL-72 通过及发布服务更新均属项目 B。\",\n      \"occurred_at\": \"2026-11-19T09:06:00+08:00\",\n      \"evidence_ids\": [\"D06-S03\", \"T12-01\", \"T12-02\", \"T12-03\"]\n    }\n  ],\n  \"changes\": [\n    {\n      \"text\": \"项目 A 正式演示环境 ENV-A-DEMO 仍运行 APP-A-11／M-A12，本次未发起正式切包。摘要六例通过仅覆盖预演配置 APP-A-12／M-A12。已发布的 APP-B-12 属于项目 B。\",\n      \"occurred_at\": \"2026-11-20T16:27:00+08:00\",\n      \"evidence_ids\": [\"A03-S03\", \"XSH1-01\", \"XSH1-03\", \"NSU-S02\", \"XSH1-08\"]\n    }\n  ],\n  \"open_issues\": [],\n  \"coordination\": [],\n  \"uncertainties\": [\n    \"现有材料确认了对“1112”的答复指向 M-A12，但未给出“1112”与正式构建标识的登记映射，也未提供跨构建对比结果来独立验证“当前最优”。\"\n  ]\n}",
+      "usage": {
+        "prompt_tokens": 23047,
+        "completion_tokens": 609,
+        "total_tokens": 23656
+      },
+      "seconds": 19.97
+    }
+  ],
+  "answer": {
+    "progress": [
+      {
+        "text": "项目 A｜业务体验：APP-A-REPLAY 实际访问 service-a-stable，返回构建 M-A12。前方问的“1112”应核对这一行：模型协调直接回复“M-A12不变”，随后应用协调确认 APP-A-REPLAY 仍访问该稳定服务。",
+        "occurred_at": "2026-11-19T09:18:00+08:00",
+        "evidence_ids": [
+          "D14-S01",
+          "T12-05",
+          "T12-06",
+          "T12-07"
+        ]
+      },
+      {
+        "text": "项目 A｜候选模型评测：EVAL-62 实际访问 service-a-candidate，返回构建 M-A19。截至 11 月 20 日仍在评测，尚无替换正式稳定模型的决定，也不能据此认定业务回归通过。",
+        "occurred_at": "2026-11-20T16:23:00+08:00",
+        "evidence_ids": [
+          "D14-S02",
+          "A00-S03",
+          "A03-S04",
+          "XSH1-04"
+        ]
+      },
+      {
+        "text": "项目 B｜业务回放：APP-B-REPLAY 对应项目 B 的发布服务 service-b-release，调用记录返回构建 M-B19，流水和回归截图均归档在 APP-B-REPLAY 下。EVAL-72 通过及发布服务更新均属项目 B。",
+        "occurred_at": "2026-11-19T09:06:00+08:00",
+        "evidence_ids": [
+          "D06-S03",
+          "T12-01",
+          "T12-02",
+          "T12-03"
+        ]
+      }
+    ],
+    "changes": [
+      {
+        "text": "项目 A 正式演示环境 ENV-A-DEMO 仍运行 APP-A-11／M-A12，本次未发起正式切包。摘要六例通过仅覆盖预演配置 APP-A-12／M-A12。已发布的 APP-B-12 属于项目 B。",
+        "occurred_at": "2026-11-20T16:27:00+08:00",
+        "evidence_ids": [
+          "A03-S03",
+          "XSH1-01",
+          "XSH1-03",
+          "NSU-S02",
+          "XSH1-08"
+        ]
+      }
+    ],
+    "open_issues": [],
+    "coordination": [],
+    "uncertainties": [
+      "现有材料确认了对“1112”的答复指向 M-A12，但未给出“1112”与正式构建标识的登记映射，也未提供跨构建对比结果来独立验证“当前最优”。"
+    ]
+  }
+}

@@ -153,3 +153,4 @@ acp-stream-dump.json
 .agents/
 .hitg_attachments/
 .hitg-attachments/
+/doc_private/

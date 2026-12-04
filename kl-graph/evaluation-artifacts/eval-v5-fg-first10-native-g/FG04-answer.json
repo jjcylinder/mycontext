@@ -1,0 +1,82 @@
+{
+  "input_sha256": "53b1aaad67686f99307ad7ad2b4a3a51ee9316b7f95d2c113843b58bbb9084af",
+  "attempts": [
+    {
+      "raw": "{\n  \"progress\": [\n    {\n      \"text\": \"11 月 19 日归档的这批回归截图来自项目 B 的 APP-B-REPLAY。该回放实际访问 service-b-release，返回构建 M-B19。群里通报的“EVAL-72 通过，release 服务已更新”对应的也是项目 B。\",\n      \"occurred_at\": \"2026-11-19T09:06:00+08:00\",\n      \"evidence_ids\": [\"T12-01\", \"T12-02\", \"T12-03\", \"D14-S03\", \"D06-S03\"]\n    },\n    {\n      \"text\": \"项目 A 的业务体验回放 APP-A-REPLAY 实际访问 service-a-stable，返回 M-A12，版本标签为 1112。11 月 19 日群内再次确认该调用链和构建保持原样。\",\n      \"occurred_at\": \"2026-11-19T09:18:00+08:00\",\n      \"evidence_ids\": [\"D14-S01\", \"D06-S01\", \"T12-05\", \"T12-06\", \"T12-07\"]\n    }\n  ],\n  \"changes\": [\n    {\n      \"text\": \"截至 11 月 20 日，项目 A 正式演示环境 ENV-A-DEMO 仍使用 APP-A-11 和 M-A12。APP-A-12 仅绑定预演环境 ENV-A-PREVIEW，仍调用 service-a-stable。本次未发起 A 正式切包。\",\n      \"occurred_at\": \"2026-11-20T16:27:00+08:00\",\n      \"evidence_ids\": [\"A03-S03\", \"A00-S02\", \"XSH1-02\", \"XSH1-08\"]\n    }\n  ],\n  \"open_issues\": [\n    {\n      \"text\": \"截至 11 月 20 日，不能据这批截图给项目 A 的 19 版候选 M-A19 签通过。M-A19 是项目 A 第六轮候选，已完成训练并提交 EVAL-62。该评测实际访问 service-a-candidate，返回 M-A19，仅用于候选评测，尚无最终结果，也未获准替换正式稳定模型。候选评测与业务回归须分别验证。\",\n      \"occurred_at\": \"2026-11-20T16:23:00+08:00\",\n      \"evidence_ids\": [\"T12-03\", \"D14-S03\", \"D06-S02\", \"T03-01\", \"D14-S02\", \"A00-S03\", \"XSU3-06\", \"XSH1-04\"]\n    }\n  ],\n  \"coordination\": [\n    {\n      \"text\": \"项目 A 的摘要六例通过仅覆盖预演配置 APP-A-12 搭配 M-A12。若演示现场切换模型，须重新核对六例及受影响的 Skill。ROUTE-03 的现有结果仅覆盖已测入口。\",\n      \"occurred_at\": \"2026-11-20T16:26:00+08:00\",\n      \"evidence_ids\": [\"NSU-S02\", \"XSH1-03\", \"XSH1-05\", \"XSH1-06\", \"XSH1-07\"]\n    }\n  ],\n  \"uncertainties\": []\n}",
+      "usage": {
+        "prompt_tokens": 23136,
+        "completion_tokens": 743,
+        "total_tokens": 23879
+      },
+      "seconds": 21.6
+    }
+  ],
+  "answer": {
+    "progress": [
+      {
+        "text": "11 月 19 日归档的这批回归截图来自项目 B 的 APP-B-REPLAY。该回放实际访问 service-b-release，返回构建 M-B19。群里通报的“EVAL-72 通过，release 服务已更新”对应的也是项目 B。",
+        "occurred_at": "2026-11-19T09:06:00+08:00",
+        "evidence_ids": [
+          "T12-01",
+          "T12-02",
+          "T12-03",
+          "D14-S03",
+          "D06-S03"
+        ]
+      },
+      {
+        "text": "项目 A 的业务体验回放 APP-A-REPLAY 实际访问 service-a-stable，返回 M-A12，版本标签为 1112。11 月 19 日群内再次确认该调用链和构建保持原样。",
+        "occurred_at": "2026-11-19T09:18:00+08:00",
+        "evidence_ids": [
+          "D14-S01",
+          "D06-S01",
+          "T12-05",
+          "T12-06",
+          "T12-07"
+        ]
+      }
+    ],
+    "changes": [
+      {
+        "text": "截至 11 月 20 日，项目 A 正式演示环境 ENV-A-DEMO 仍使用 APP-A-11 和 M-A12。APP-A-12 仅绑定预演环境 ENV-A-PREVIEW，仍调用 service-a-stable。本次未发起 A 正式切包。",
+        "occurred_at": "2026-11-20T16:27:00+08:00",
+        "evidence_ids": [
+          "A03-S03",
+          "A00-S02",
+          "XSH1-02",
+          "XSH1-08"
+        ]
+      }
+    ],
+    "open_issues": [
+      {
+        "text": "截至 11 月 20 日，不能据这批截图给项目 A 的 19 版候选 M-A19 签通过。M-A19 是项目 A 第六轮候选，已完成训练并提交 EVAL-62。该评测实际访问 service-a-candidate，返回 M-A19，仅用于候选评测，尚无最终结果，也未获准替换正式稳定模型。候选评测与业务回归须分别验证。",
+        "occurred_at": "2026-11-20T16:23:00+08:00",
+        "evidence_ids": [
+          "T12-03",
+          "D14-S03",
+          "D06-S02",
+          "T03-01",
+          "D14-S02",
+          "A00-S03",
+          "XSU3-06",
+          "XSH1-04"
+        ]
+      }
+    ],
+    "coordination": [
+      {
+        "text": "项目 A 的摘要六例通过仅覆盖预演配置 APP-A-12 搭配 M-A12。若演示现场切换模型，须重新核对六例及受影响的 Skill。ROUTE-03 的现有结果仅覆盖已测入口。",
+        "occurred_at": "2026-11-20T16:26:00+08:00",
+        "evidence_ids": [
+          "NSU-S02",
+          "XSH1-03",
+          "XSH1-05",
+          "XSH1-06",
+          "XSH1-07"
+        ]
+      }
+    ],
+    "uncertainties": []
+  }
+}

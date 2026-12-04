@@ -1,0 +1,11 @@
+case,atoms,points,bundled_input_atoms,native_input_atoms,bundled_answer_atoms,native_answer_atoms,bundled_input_points,native_input_points,bundled_answer_points,native_answer_points,input_tokens,native_H,same_bundled_input
+FG01,10,3,9,10,8,9,2,3,1,2,8192,50,True
+FG02,8,3,8,8,8,8,3,3,3,3,8136,50,True
+FG03,6,3,6,6,6,6,3,3,3,3,8188,50,False
+FG04,7,3,7,7,7,7,3,3,3,3,8187,50,True
+FG05,9,3,9,9,9,9,3,3,3,3,8160,50,True
+FG06,10,3,10,9,10,9,3,2,3,2,8164,50,True
+FG07,8,3,8,8,7,7,3,3,2,2,8172,50,True
+FG08,8,3,8,8,8,8,3,3,3,3,8165,43,True
+FG09,6,3,6,6,6,6,3,3,3,3,8137,50,True
+FG10,3,3,3,3,3,3,3,3,3,3,8185,50,True

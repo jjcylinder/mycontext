@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from fractions import Fraction
 from typing import NamedTuple
 
@@ -74,6 +74,8 @@ class Snapshot:
     paths: dict[str, PathEvidence]
     facets: tuple[str, ...] = ()
     policy: str = "rank"
+    native: dict[str, tuple[Span, ...]] = field(default_factory=dict)
+    ranked_facts: list[tuple[str, int, str, tuple[Span, ...]]] | None = None
 
 
 def merge_spans(spans):
@@ -93,6 +95,7 @@ class Candidate:
     spans: tuple[Span, ...]
     path: PathEvidence | None = None
     kind: str = "source"
+    fact_id: str | None = None
 
     @property
     def score(self):
@@ -100,18 +103,31 @@ class Candidate:
 
 
 def candidates(mode, snapshot, *, graph_delivery="bundled"):
-    if graph_delivery not in ("bundled", "separate"):
+    if graph_delivery not in ("bundled", "separate", "native"):
         raise ValueError(f"未知图谱交付方式 {graph_delivery}")
-    lanes = [snapshot.originals, snapshot.facts if mode in ('F', 'G') else {},
-             {k: p for k, p in snapshot.paths.items() if p.validates(k)} if mode == 'G' else {}]
+    graph_lane = {}
+    if mode == 'G':
+        graph_lane = snapshot.native if graph_delivery == "native" else {
+            k: p for k, p in snapshot.paths.items() if p.validates(k)
+        }
+    lanes = [snapshot.originals, snapshot.facts if mode in ('F', 'G') else {}, graph_lane]
     ranks = [{key: i for i, key in enumerate(list(lane)[:WINDOW], 1)} for lane in lanes]
     entries = []
     for key in set().union(*ranks):
         o, t, h = (rank.get(key) for rank in ranks)
         fact_spans = merge_spans(snapshot.facts[key]) if t else ()
         direct = merge_spans([*(snapshot.originals[key] if o else ()), *fact_spans])
-        path = snapshot.paths[key] if h else None
-        if path and graph_delivery == "separate":
+        path = snapshot.paths.get(key) if h and graph_delivery != "native" else None
+        if h and graph_delivery == "native":
+            combined = merge_spans((*direct, *snapshot.native[key]))
+            entries.append(Candidate(key, (o, t, h), combined))
+            # If native evidence adds text, F's smaller direct candidate must
+            # still compete at its own rank even when the union does not fit.
+            if direct and direct != combined:
+                entries.append(Candidate(key, (o, t, None), direct))
+            if snapshot.native[key] != combined and snapshot.native[key] != direct:
+                entries.append(Candidate(key, (None, None, h), snapshot.native[key], kind="native_excerpt"))
+        elif path and graph_delivery == "separate":
             # Each vote buys its own supporting text, even when two lanes
             # matched different paragraphs in the same destination record.
             target = merge_spans(path.target_excerpt())
@@ -131,6 +147,9 @@ def candidates(mode, snapshot, *, graph_delivery="bundled"):
             entries.append(Candidate(key, (None, t, None), fact_spans, kind="fact_fallback"))
         if path and graph_delivery == "bundled":
             entries.append(Candidate(key, (o, t, h), merge_spans((*direct, *path.spans)), path, kind="path"))
+    if mode == "F" and snapshot.ranked_facts is not None:
+        entries.extend(Candidate(source, (None, rank, None), spans, kind="fact", fact_id=fid)
+                       for fid, rank, source, spans in snapshot.ranked_facts)
     return sorted(entries, key=lambda c: (-c.score, min(r for r in c.ranks if r), c.source))
 
 
@@ -211,6 +230,8 @@ async def pack(model, mode, question, project, cutoff, records, snapshot, *, gra
             trial, trial_paths = include(entry, intervals, paths)
             audit = dict(source=entry.source, ranks=entry.ranks, score=str(entry.score),
                          kind=entry.kind)
+            if entry.fact_id:
+                audit["fact_id"] = entry.fact_id
             if diversify:
                 audit.update(marginal_score=round(utility(entry), 6), facets=sorted(features_by_entry[entry][1]))
             if trial == intervals and trial_paths == paths:
@@ -262,7 +283,7 @@ async def pack(model, mode, question, project, cutoff, records, snapshot, *, gra
                 cost = await model.count(proposed)
                 fits = cost <= limit
                 trace.append(dict(source=entry.source, ranks=entry.ranks, score=str(entry.score),
-                                  kind=entry.kind, phase="refill", incremental_tokens=cost-tokens,
+                                  kind=entry.kind, **({"fact_id": entry.fact_id} if entry.fact_id else {}), phase="refill", incremental_tokens=cost-tokens,
                                   result="included" if fits else "over_budget"))
                 if fits:
                     intervals, paths, messages, tokens = trial, trial_paths, proposed, cost

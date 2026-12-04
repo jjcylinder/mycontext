@@ -1,0 +1,11 @@
+case,atoms,points,baseline_input,baseline_input_points,native_input,native_input_points,baseline_answer,baseline_answer_points,native_answer,native_answer_points,baseline_tokens,native_tokens,native_facts,control_rerun,attempts
+BF11,8,3,8,3,8,3,7,2,7,2,8163,6982,15,0,1
+BF12,8,3,8,3,8,3,8,3,8,3,8156,7954,12,0,1
+BF13,8,3,8,3,6,2,8,3,5,1,8144,6895,14,0,1
+BF14,10,3,8,2,7,2,8,2,7,2,8156,6321,17,0,1
+BF15,13,3,11,2,10,2,11,2,10,2,8182,7041,13,0,1
+BF16,14,3,14,3,14,3,14,3,14,3,8168,6938,18,0,1
+BF17,12,3,12,3,12,3,12,3,12,3,8161,7112,17,1,1
+BF18,10,3,10,3,9,2,9,2,7,0,8148,8110,18,1,1
+BF19,8,3,8,3,8,3,8,3,8,3,8150,8027,12,0,1
+BF20,10,3,10,3,10,3,10,3,10,3,8187,6035,16,0,1

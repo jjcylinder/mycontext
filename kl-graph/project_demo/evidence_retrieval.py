@@ -82,6 +82,59 @@ def fact_lane(by_id, hit_ids, eligible):
     return {key: merge_spans(items) for key, items in spans.items()}, dict(witnesses)
 
 
+def native_chunk_excerpts(conn, chunk_ids, eligible, excerpts):
+    """Keep only the original text covered by a visible structural chunk hit."""
+    result = {}
+    for start in range(0, len(chunk_ids), 400):
+        batch = chunk_ids[start:start + 400]
+        marks = ','.join('?' for _ in batch)
+        rows = conn.execute(f"""
+            SELECT u.chunk_id, u.unit_id, u.start_offset, u.end_offset, c.content
+            FROM chunk_units u JOIN chunks c ON c.id = u.chunk_id
+            WHERE u.chunk_id IN ({marks}) ORDER BY u.chunk_id, u.unit_ordinal_in_chunk
+        """, batch)
+        members = defaultdict(list)
+        for cid, unit, lo, hi, text in rows:
+            members[cid].append((unit, lo, hi, text))
+        for cid, items in members.items():
+            if any(unit not in eligible for unit, *_ in items):
+                continue
+            spans = []
+            for unit, lo, hi, text in items:
+                body = eligible[unit]['content']
+                if body and body in text:
+                    spans.extend(excerpts[unit])
+                elif lo is not None and hi is not None and 0 <= lo < hi <= len(body) and body[lo:hi] in text:
+                    # A split unit may have a better matching paragraph in a
+                    # different chunk. Only credit the part retrieved here.
+                    overlap = [Span(unit, max(lo, s.start), min(hi, s.end)) for s in excerpts[unit]
+                               if s.start < hi and lo < s.end]
+                    spans.extend(overlap or [Span(unit, lo, hi)])
+            result[cid] = spans
+    return result
+
+
+def native_source_lane(conn, ranked, eligible, excerpts):
+    """Project native structural hits in order onto F's source units and quotes."""
+    fact_ids = [item['id'] for item in ranked if item['type'] == 'fact']
+    by_id = {f['id']: f for f in source_facts(conn, eligible, fact_ids=fact_ids)}
+    chunks = native_chunk_excerpts(conn, [item['id'] for item in ranked if item['type'] == 'chunk'],
+                                  eligible, excerpts)
+    spans = defaultdict(list)
+    for item in ranked:
+        key = item['id']
+        if item['type'] == 'chunk':
+            for span in chunks.get(key, ()):
+                spans[span.source].append(span)
+        elif item['type'] == 'fact':
+            hits, _ = fact_lane(by_id, [key], eligible)
+            for unit, quotes in hits.items():
+                spans[unit].extend(quotes)
+        else:
+            raise ContextUnavailable("原生实体扩展返回未知的候选类型")
+    return {key: merge_spans(parts) for key, parts in spans.items()}
+
+
 def graph_paths(conn, records, scopes, entity_hits, seeds, excerpts):
     """Walk native ABOUT edges and explicit source links; keep their actual witnesses."""
     local = {key: records[key] for key in sorted(scopes) if scopes[key] != 'comparison'}
@@ -236,7 +289,7 @@ async def rank_paths(question, paths, records):
     return best, [p.hops for p in texts if texts[p] not in scores]
 
 
-async def retrieve(base, data_dir, dataset, question, project, modes=("B", "F", "G"), cutoff=None, *, policy="rank", fact_representation="text"):
+async def retrieve(base, data_dir, dataset, question, project, modes=("B", "F", "G"), cutoff=None, *, policy="rank", fact_representation="text", graph_delivery="bundled", fact_retrieval="source"):
     records = visible_records(dataset, project, cutoff or dataset.cutoff)
     if policy not in ("rank", "facet_novelty"):
         raise ValueError(f"未知装入规则 {policy}")
@@ -244,6 +297,10 @@ async def retrieve(base, data_dir, dataset, question, project, modes=("B", "F", 
         raise ValueError("未知事实向量表示")
     if fact_representation == "title_text" and tuple(modes) != ("F",):
         raise ValueError("标题事实向量实验仅适用于单独验证 F")
+    if fact_retrieval not in ("source", "native"):
+        raise ValueError("未知事实检索方式")
+    if fact_retrieval == "native" and (tuple(modes) != ("F",) or policy != "rank" or fact_representation != "text"):
+        raise ValueError("原生事实检索仅适用于单独运行的正文向量、固定排名 F")
     facets = plan_facets(question, records) if policy == "facet_novelty" else {}
     queries = [question, *facets.values()]
     keywords, vectors, raw_lanes = [], [], []
@@ -279,8 +336,23 @@ async def retrieve(base, data_dir, dataset, question, project, modes=("B", "F", 
                 rankings = [await search(client, collection, q, depth, field) for q in queries]
             return combine_queries(rankings[0], rankings[1:], depth)
 
-        fact_hits = await lane('facts', FACT_DEPTH, 'fact_id')
-        entities = await lane('entities', ENTITY_DEPTH, 'entity_id') if use_graph else []
+        if fact_retrieval == "native":
+            response = await client.post("/search/facts", json={"query": question})
+            response.raise_for_status()
+            result = response.json()
+            if any(item["type"] != "fact" for item in result["items"]):
+                raise ContextUnavailable("原生事实检索返回了非事实条目")
+            fact_hits = [item["id"] for item in result["items"]]
+            audit.update(fact_retrieval="native", native_facts=result)
+        else:
+            fact_hits = await lane('facts', FACT_DEPTH, 'fact_id')
+        entities = []
+        if use_graph and graph_delivery == "native":
+            response = await client.post('/search/structural', json={"query": question})
+            response.raise_for_status()
+            structural = response.json()
+        elif use_graph:
+            entities = await lane('entities', ENTITY_DEPTH, 'entity_id')
     unavailable = {r['conversation_id'] for k, r in dataset.records.items()
                    if k not in records and r.get('conversation_id')}
     scopes = _fact_scopes(records, project, unavailable)
@@ -290,9 +362,22 @@ async def retrieve(base, data_dir, dataset, question, project, modes=("B", "F", 
         conn.row_factory = sqlite3.Row
         conn.execute('BEGIN')
         by_id = {f['id']: f for f in source_facts(conn, eligible, fact_ids=fact_hits)}
+        if fact_retrieval == "native":
+            snapshot.ranked_facts = []
+            for rank, fid in enumerate(fact_hits, 1):
+                spans, _ = fact_lane(by_id, [fid], eligible)
+                for source, quotes in spans.items():
+                    snapshot.ranked_facts.append((fid, rank, source, quotes))
+            audit.update(fact_hits=fact_hits, T=[row[0] for row in snapshot.ranked_facts])
+            return records, snapshot, audit
         snapshot.facts, witness_ids = fact_lane(by_id, fact_hits, eligible)
         audit.update(fact_hits=fact_hits, fact_witnesses=witness_ids, T=list(snapshot.facts)[:WINDOW])
         if not use_graph:
+            return records, snapshot, audit
+        if graph_delivery == "native":
+            snapshot.native = native_source_lane(conn, structural['items'], eligible, excerpts)
+            audit.update(native_recall=structural, H=list(snapshot.native)[:WINDOW],
+                         graph_delivery="native")
             return records, snapshot, audit
         seeds = list(dict.fromkeys([*original[:SEED_LIMIT], *list(snapshot.facts)[:SEED_LIMIT]]))
         paths = graph_paths(conn, records, scopes, entities, seeds, excerpts)

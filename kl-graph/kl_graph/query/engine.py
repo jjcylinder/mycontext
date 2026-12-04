@@ -752,26 +752,36 @@ class QueryEngine:
             t0,
         )
 
-    def _fuse_and_resolve(
-        self,
-        query: str,
-        q_vec: list[float],
-        matched: list[dict],
-        rw: object | None,
-        msg_results: list[dict],
-        fact_results: list[dict],
-        t0: float,
-    ) -> RetrievalResult:
-        """Steps 3c-6: structural expansion, RRF fusion, resolve, rerank, cut.
+    async def afact_search(self, query: str) -> RetrievalResult:
+        """Run the native fact channels and final ranking without entity matching."""
+        t0 = time.time()
+        query = normalize_query(query)
+        vector = await self.embedder.aembed_one(query)
+        dense = await asyncio.to_thread(self.qdrant.search, "facts", vector, PHASE1_FACT_LIMIT)
+        return await asyncio.to_thread(
+            self._fuse_and_resolve, query, vector, [], None, [], dense, t0, facts_only=True
+        )
 
-        Shared by the sync and async Phase-1 paths. Pure of network I/O (only
-        local store + FTS reads + CPU), so it is safe to run on a worker thread.
-        ``rw`` is the per-query :class:`QueryRewrite` (or ``None``), passed in
-        rather than read from ``self`` so concurrent queries don't collide.
-        """
-        # matched carries {id, name, type, sim}; keep the full dicts (incl. sim)
-        # for downstream reuse (the server's depth-1 graph view needs sim).
-        entity_dicts = matched
+    async def astructural_search(self, query: str) -> dict:
+        """Return only Phase-1 entity expansions, with native matching and RRF."""
+        matched, rewrite = await self._amatch_entities(normalize_query(query))
+        chunks, facts = await asyncio.to_thread(self._structural_rankings, matched, rewrite)
+        # Keep namespaces distinct even when a producer reuses an identifier.
+        lanes = []
+        for kind, hits in (("chunk", chunks), ("fact", facts)):
+            if QUERY_DEDUP_ENABLED:
+                hits = dedup_ranked(hits)
+            lanes.append([(f"{kind}:{key}", score) for key, score in hits])
+        result = []
+        for key, score in rrf(lanes, k=RRF_K):
+            kind, item_id = key.split(":", 1)
+            result.append({"type": kind, "id": item_id, "score": score})
+        return {"items": result, "matched_entities": matched, "used_rewrite": rewrite is not None}
+
+    def _structural_rankings(
+        self, matched: list[dict], rw: QueryRewrite | None
+    ) -> tuple[list[tuple[str, float]], list[tuple[str, float]]]:
+        """The two structural channels shared with the full Phase-1 query."""
         fact_type_boost = set(rw.fact_type_keywords) if rw else set()
         # Rewrite returns EntityType *names* (e.g. "PERSON"); entity payloads
         # store EntityType *values* (e.g. "Person"). Normalize to values.
@@ -782,9 +792,6 @@ class QueryEngine:
                     entity_type_boost.add(EntityType[kw].value)
                 except KeyError:
                     entity_type_boost.add(kw)
-
-        msg_ranked = [(r["payload"]["chunk_id"], r["score"]) for r in msg_results]
-        fact_ranked = [(r["payload"]["fact_id"], r["score"]) for r in fact_results]
 
         # 3c. Structural expansion: entity -> messages, scored sim x pagerank.
         # sim comes from query->entity vector match (Phase 2); pagerank is the
@@ -818,23 +825,51 @@ class QueryEngine:
                 fact_mult = 2.0 if f.fact_type.value in fact_type_boost else 1.0
                 structural_facts.append((f.id, base * f.confidence * fact_mult))
 
-        # 3e. Sparse (BM25) keyword channel over messages + facts. Catches exact
-        # rare tokens (codes, names) that dense embeddings fuzz over. Already
-        # rank-ordered by bm25(), so no re-sort needed for RRF.
-        sparse_msgs: list[tuple[str, float]] = []
-        sparse_facts: list[tuple[str, float]] = []
-        if self.fts_enabled:
-            sparse_msgs = fts.search_messages(
-                self._conn, query, limit=PHASE1_MESSAGE_LIMIT
-            )
-            sparse_facts = fts.search_facts(self._conn, query, limit=PHASE1_FACT_LIMIT)
-
         # 4. RRF fusion
         # RRF ranks by list position (not score value), so sort the structural
         # lists by their sim x pagerank score first — otherwise the PageRank
         # weighting would not influence the fused ranking at all.
         structural_msgs.sort(key=lambda x: x[1], reverse=True)
         structural_facts.sort(key=lambda x: x[1], reverse=True)
+        return structural_msgs, structural_facts
+
+    def _fuse_and_resolve(
+        self,
+        query: str,
+        q_vec: list[float],
+        matched: list[dict],
+        rw: object | None,
+        msg_results: list[dict],
+        fact_results: list[dict],
+        t0: float,
+        *,
+        facts_only: bool = False,
+    ) -> RetrievalResult:
+        """Steps 3c-6: structural expansion, RRF fusion, resolve, rerank, cut.
+
+        Shared by the sync and async Phase-1 paths. Pure of network I/O (only
+        local store + FTS reads + CPU), so it is safe to run on a worker thread.
+        ``rw`` is the per-query :class:`QueryRewrite` (or ``None``), passed in
+        rather than read from ``self`` so concurrent queries don't collide.
+        """
+        # matched carries {id, name, type, sim}; keep the full dicts (incl. sim)
+        # for downstream reuse (the server's depth-1 graph view needs sim).
+        entity_dicts = matched
+        msg_ranked = [(r["payload"]["chunk_id"], r["score"]) for r in msg_results]
+        fact_ranked = [(r["payload"]["fact_id"], r["score"]) for r in fact_results]
+
+        structural_msgs, structural_facts = ([], []) if facts_only else self._structural_rankings(matched, rw)
+
+        # 3e. Sparse (BM25) keyword channel over messages + facts. Catches exact
+        # rare tokens (codes, names) that dense embeddings fuzz over. Already
+        # rank-ordered by bm25(), so no re-sort needed for RRF.
+        sparse_msgs: list[tuple[str, float]] = []
+        sparse_facts: list[tuple[str, float]] = []
+        if self.fts_enabled:
+            if not facts_only:
+                sparse_msgs = fts.search_messages(self._conn, query, limit=PHASE1_MESSAGE_LIMIT)
+            sparse_facts = fts.search_facts(self._conn, query, limit=PHASE1_FACT_LIMIT)
+
         all_lists = [
             msg_ranked,
             fact_ranked,
@@ -928,6 +963,8 @@ class QueryEngine:
                 )
                 continue
 
+            if facts_only:
+                continue
             msg = self.store.get_message(item_id)
             if msg:
                 items.append(

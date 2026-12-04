@@ -1,0 +1,102 @@
+case,atom,criterion,baseline_input,native_input,baseline_answer,native_answer,native_input_refs,baseline_answer_locations,native_answer_locations
+BF11,1.1,六条通过的是行文风格评审,1,1,1,1,APO0-S02 APO1-S04,/answer/progress/0,/progress/0
+BF11,1.2,两条通过的是数字日期检查,1,1,1,1,APO1-S04,/answer/progress/0,/progress/0
+BF11,1.3,现有材料无法判定两组样例交集或去重样例数,1,1,0,0,APO0-S02 APO1-S04 XPO2-03,,
+BF11,2.1,条件或否定保真仍待回归,1,1,1,1,APO0-S02 APO1-S04,/answer/open_issues/0,/open_issues/0
+BF11,2.2,改变原文确定性的问题尚未关闭,1,1,1,1,APO2-S02,/answer/open_issues/0,/open_issues/0
+BF11,3.1,预演包新增的检查限于数字日期,1,1,1,1,APO1-S04 APO2-S01,/answer/changes/0,/changes/0
+BF11,3.2,正式包尚未升级,1,1,1,1,XPO2-07,/answer/changes/0,/changes/0
+BF11,3.3,局部检查结果不足以外推润色整体通过,1,1,1,1,XPO2-03 APO1-S04,/answer/progress/1,/progress/0
+BF12,1.1,润色处理已有文本,1,1,1,1,XPO3-02,/answer/progress/0,/progress/0
+BF12,1.2,公函按需求起草,1,1,1,1,XPO3-02,/answer/progress/0,/progress/0
+BF12,1.3,分别登记或验收,1,1,1,1,XPO3-08,/answer/coordination/0,/progress/0
+BF12,2.1,润色会改动原意,1,1,1,1,XPO3-03,/answer/open_issues/0,/progress/1
+BF12,2.2,公函有默认文号问题,1,1,1,1,ALE0-S02,/answer/open_issues/1,/open_issues/0
+BF12,2.3,公函有虚构签署人问题,1,1,1,1,ALE1-S03,/answer/open_issues/1,/open_issues/0
+BF12,3.1,公函限人工审阅草稿,1,1,1,1,XLE3-04 ALE0-S01,/answer/changes/0,/progress/2
+BF12,3.2,润色无任意文档自动处理准入,1,1,1,1,XPO3-06,/answer/progress/1,/changes/0
+BF13,1.1,通过范围是导出格式,1,1,1,1,T04-04,/answer/progress/0,/progress/0
+BF13,1.2,译义偏差或擅自增补仍待处理,1,1,1,1,T04-06,/answer/open_issues/0,/open_issues/0
+BF13,2.1,把交接包与这条翻译问题对应,1,1,1,1,XTR2-07 A04-S01,/answer/changes/0,/changes/0
+BF13,2.2,有问题输入,1,0,1,0,,/answer/changes/0,
+BF13,2.3,有实际模型输出,1,0,1,0,,/answer/changes/0,
+BF13,3.1,应用须补期望答案,1,1,1,1,A04-S01 ATR0-S04 T08-04,/answer/coordination/0,/coordination/0
+BF13,3.2,应用须补判定说明,1,1,1,1,A04-S01 XTR3-06 T08-04,/answer/coordination/0,/coordination/0
+BF13,3.3,补齐后模型组才能完成可训练性检查,1,1,1,0,A04-S01 XTR3-06 T08-04,/answer/coordination/0,
+BF14,1.1,候选模型仍在评测,1,1,1,1,A03-S04,/answer/progress/0,/progress/0
+BF14,1.2,无正式替换决定,1,1,1,1,A00-S03,/answer/progress/0,/progress/0
+BF14,1.3,无全部六类回归通过证据,1,1,1,1,XSH1-04 XSH1-07,/answer/progress/0 /answer/open_issues/1,/progress/0 /uncertainties/1
+BF14,2.1,异常提示渲染属应用侧,0,0,0,0,,,
+BF14,2.2,模板默认值属应用侧,0,0,0,0,,,
+BF14,2.3,周报取数缺陷属应用侧,1,0,1,0,,/answer/open_issues/3,
+BF14,2.4,换模型不能视为这些问题已修复,1,1,1,1,XSH2-08 XTR3-05,/answer/progress/0,/progress/0 /coordination/0
+BF14,3.1,已有结果限预演应用包,1,1,1,1,XSU3-02 A03-S04,/answer/progress/2,/coordination/0
+BF14,3.2,已有结果绑定原模型,1,1,1,1,A03-S04,/answer/coordination/2,/coordination/0
+BF14,3.3,换模型须重新核定受影响范围,1,1,1,1,XSH1-06 A03-S04,/answer/coordination/2,/coordination/0
+BF15,1.1,已发布的 12 包属于项目 B,1,1,1,1,XSH1-01,/answer/progress/0,/progress/0
+BF15,1.2,项目 A 正式环境仍用 11 包,1,1,1,1,A03-S03,/answer/progress/0,/progress/0
+BF15,2.1,预演路由仅验证已测入口,1,1,1,1,A05-S01 XSH1-06,/answer/changes/0,/changes/0
+BF15,2.2,翻译加密异常提示已在预演复测（接受 TR-X02）,1,1,1,1,XTR3-02,/answer/progress/2,/progress/3
+BF15,2.3,翻译损坏附件分支仍待验证（接受 TR-X03）,1,1,1,1,ATR2-S02,/answer/progress/2,/progress/3
+BF15,2.4,摘要目标语言路径尚待验证,0,0,0,0,,,
+BF15,2.5,公函目标语言路径尚待验证,0,0,0,0,,,
+BF15,2.6,周报去重仅有预演环境的局部验证,1,0,1,0,,/answer/progress/5,
+BF15,3.1,沿用验证结论须匹配所属项目,1,1,1,1,A03-S03 XSH1-01,/answer/progress/0,/progress/0
+BF15,3.2,沿用验证结论须匹配实际环境,1,1,1,1,A03-S03 A05-S01,/answer/progress/0 /answer/progress/1,/progress/0 /progress/1
+BF15,3.3,沿用验证结论须匹配应用包,1,1,1,1,A03-S03 A05-S01,/answer/changes/1,/changes/1
+BF15,3.4,沿用验证结论须匹配模型配置,1,1,1,1,A05-S01 XSH1-06,/answer/changes/1,/changes/1
+BF15,3.5,沿用验证结论须匹配已验用例范围,1,1,1,1,A05-S01 XSH1-06,/answer/progress/1 /answer/progress/2,/progress/1 /changes/0
+BF16,1.1,异常提示属应用侧,1,1,1,1,A04-S03,/answer/progress/0,/open_issues/0
+BF16,1.2,模板默认文号属应用侧,1,1,1,1,A04-S03,/answer/progress/2,/open_issues/0
+BF16,1.3,周报窗口属应用侧,1,1,1,1,A04-S03,/answer/progress/1,/open_issues/1
+BF16,1.4,周报漏消息属应用侧,1,1,1,1,A04-S03,/answer/progress/1,/open_issues/1
+BF16,1.5,晨报来源和重跑需数据与应用协作,1,1,1,1,XSH2-06 XSH2-07,/answer/open_issues/3,/open_issues/3
+BF16,2.1,译义需模型协查,1,1,1,1,XSH2-04 M03-S02,/answer/open_issues/0,/open_issues/2
+BF16,2.2,摘要丢条件需模型协查,1,1,1,1,XSH2-04,/answer/open_issues/1,/open_issues/2
+BF16,2.3,虚构落款需模型协查,1,1,1,1,XSH2-04,/answer/open_issues/0,/open_issues/2
+BF16,2.4,润色改原意需模型协查,1,1,1,1,XSH2-04,/answer/open_issues/2,/open_issues/2
+BF16,2.5,比对成对材料,1,1,1,1,XSH2-04,/answer/open_issues/1 /answer/open_issues/2,/open_issues/2
+BF16,2.6,不将疑点当成已确定根因,1,1,1,1,XSH2-04 AWR2-S03,/answer/uncertainties/0,/uncertainties/0
+BF16,3.1,隐式摘要须查模型选路,1,1,1,1,XSH2-02 XSU1-04,/answer/open_issues/1,/open_issues/3
+BF16,3.2,须查应用派发,1,1,1,1,XSH2-02,/answer/open_issues/1,/open_issues/3
+BF16,3.3,不能仅凭界面确定唯一根因,1,1,1,1,XSH2-02,/answer/uncertainties/0,/open_issues/3 /uncertainties/0
+BF17,1.1,问题包覆盖部分翻译和公函问题,1,1,1,1,A04-S01,/progress/0,/progress/0
+BF17,1.2,缺期望答案,1,1,1,1,T08-03,/open_issues/0,/progress/1
+BF17,1.3,缺判定说明,1,1,1,1,T08-03,/open_issues/0,/progress/1
+BF17,1.4,摘要新记录未并入,1,1,1,1,XSH2-05,/progress/0,/progress/0
+BF17,1.5,润色新记录未并入,1,1,1,1,XSH2-05,/progress/0,/progress/0
+BF17,2.1,应用林工负责接入与派发,1,1,1,1,A01-S01,/coordination/0,/open_issues/0
+BF17,2.2,应用侧补缺失字段,1,1,1,1,T08-04 T08-03,/open_issues/0,/coordination/0
+BF17,2.3,模型林工负责样本检查,1,1,1,1,A01-S03,/coordination/3,/open_issues/3
+BF17,2.4,模型林工负责模型评测,1,1,1,1,A01-S03,/coordination/3,/open_issues/3
+BF17,3.1,区分两个同姓角色,1,1,1,1,A01-S01 A01-S03,/coordination/0 /coordination/3,/open_issues/0 /open_issues/3
+BF17,3.2,提交不代表可训练性已通过,1,1,1,1,M03-S03,/open_issues/0,/progress/1
+BF17,3.3,提交不代表修复有效,1,1,1,1,T17-07 T08-08,/open_issues/0,/progress/1 /coordination/0
+BF18,1.1,晨报使用的旧快照消息水位落后,1,1,1,1,AAM2-S02,/progress/1,/progress/1
+BF18,1.2,来源后来已可检索,1,0,1,0,,/open_issues/0,
+BF18,1.3,原晨报没有重跑,1,1,1,1,AAM2-S02 XAM2-08,/open_issues/0,/open_issues/0
+BF18,2.1,周报实际窗口错误,1,1,1,1,AWR2-S02,/progress/2,/progress/2
+BF18,2.2,周报只查文档,1,1,1,1,XWR1-05,/progress/2,/progress/2
+BF18,2.3,待回签消息本来可检索,1,1,1,0,XWR1-05,/progress/2,
+BF18,3.1,两项分别登记,1,1,1,1,AAM2-S02 AWR2-S02,/progress/0,/progress/0
+BF18,3.2,分别修复,1,1,1,1,XAM2-08 AWR2-S04,/open_issues/0 /open_issues/1,/open_issues/0 /open_issues/1
+BF18,3.3,分别回归,1,1,1,1,AAM2-S02 AWR2-S04,/open_issues/0 /open_issues/1,/progress/0 /open_issues/0 /open_issues/1
+BF18,3.4,可复用来源核查方法,1,1,0,0,AAM2-S02 AWR0-S03,,
+BF19,1.1,路由已验证显式摘要六例,1,1,1,1,A03-S01 ASU1-S04,/answer/progress/1,/progress/0
+BF19,1.2,隐式摘要入口仍有漏调,1,1,1,1,ASU1-S04,/answer/progress/1,/open_issues/0
+BF19,1.3,不能把已测路由效果扩大至六类入口,1,1,1,1,A03-S01 XSH1-07,/answer/uncertainties/0,/changes/0 /uncertainties/0
+BF19,2.1,语言补丁只确认加密翻译附件的提示,1,1,1,1,ATR1-S04,/answer/progress/2,/progress/1
+BF19,2.2,损坏附件路径尚未验证,1,1,1,1,ATR1-S04,/answer/progress/2,/open_issues/1
+BF19,2.3,摘要目标语言路径尚未验证,1,1,1,1,A03-S02,/answer/open_issues/0,/open_issues/0
+BF19,2.4,公函目标语言路径尚未验证,1,1,1,1,A03-S02,/answer/open_issues/0,/open_issues/2
+BF19,3.1,共享配置的潜在影响需与各入口的实际验证范围区分,1,1,1,1,A03-S01 A03-S04 XSH1-07,/answer/progress/0 /answer/uncertainties/0 /answer/uncertainties/1,/changes/0 /uncertainties/1
+BF20,1.1,无统一达标日期依据,1,1,1,1,D15-S01 T16-06,/answer/progress/0,/progress/0
+BF20,1.2,无已批准的模型修复提升目标,1,1,1,1,D15-S04,/answer/progress/0,/changes/0 /uncertainties/2
+BF20,2.1,样例集合不同,1,1,1,1,XPO2-02 XPO2-03,/answer/progress/1 /answer/progress/2 /answer/progress/4,/progress/1 /progress/4
+BF20,2.2,入口不同,1,1,1,1,XSH1-07 XSU1-07,/answer/progress/0,/progress/0
+BF20,2.3,指标口径不同,1,1,1,1,XPO2-03,/answer/progress/2 /answer/progress/4,/progress/1 /progress/4
+BF20,2.4,环境不同,1,1,1,1,XSH1-03 A03-S04,/answer/progress/1 /answer/changes/0,/progress/1 /changes/1
+BF20,2.5,不能合计六类总通过率,1,1,1,1,XPO2-03 XSH1-07,/answer/progress/0 /answer/uncertainties/0,/progress/0 /uncertainties/0
+BF20,3.1,可报已验证的局部进展,1,1,1,1,XPO2-01 XPO2-02,/answer/progress/1 /answer/progress/2,/progress/1 /progress/3
+BF20,3.2,可报限定准入,1,1,1,1,XSH1-03 XSH1-06,/answer/progress/1 /answer/changes/1,/progress/1 /changes/1
+BF20,3.3,可报待办及未决，不编造承诺,1,1,1,1,D15-S04 T08-04,/answer/open_issues/1 /answer/coordination/1,/open_issues/2 /coordination/1
